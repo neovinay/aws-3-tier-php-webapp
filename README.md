@@ -1,112 +1,117 @@
-# phpapp
+# AWS 3-Tier PHP Web Application
 
-PHP based web app to perform CRUD operations on MYSQL. 
+## Project Overview
 
-This web-based app will perform the CREATE, READ, UPDATE & DELETE operations on MySQL installed on the same machine. We can configure it to perform the CRUD operations on MySQL installed on any other machine. 
+This project demonstrates the deployment of a PHP-based employee management web application using a highly available, secure, and scalable three-tier architecture on Amazon Web Services (AWS).
 
-Deploy 2-Tier PHP based Web App in AWS 
+The infrastructure separates the application into public, private application, and private database layers using Amazon VPC.
 
-In this project, we will be deploying a PHP based web application (phpapp) in a 2-tier architecture provisioned in the AWS. The source code for the web application is available on GitHub. First we have to provision the 2-tier architecture in AWS. The 2-tier architecture includes a web-tier for deploying the web application. It is done in an Ubuntu based LAMP stack installed in the EC2 instance. This should be exposed to the internet. Then we have to provision the data-tier in which we will launch a MySQL based Amazon RDS instance which should not get exposed to the internet. It will get updated through a NAT gateway. For both the tiers, we will create an isolated network with 2 subnets, 1 public for web-tier and 1 private for data-tier. NAT gateway is created in public subnet to let RDS instance get minor updates as required. 
-Follow the steps to deploy PHP based Web application in a 2-tier architecture provisioned in AWS:
+## Architecture Diagram
 
-Isolated Network Setup:
-1.	Create a VPC with name "phpapp-VPC" & CIDR notation - 10.0.0.0/16
-2.	Create 4 Subnets with given details: 
-a. Name: Public-1a, AZ: us-east-1a, CIDR: 10.0.1.0/24 
-b. Name: Private-1a, AZ: us-east-1a, CIDR: 10.0.2.0/24 
-c. Name: Public-1b, AZ: us-east-1b, CIDR: 10.0.4.0/24 
-d. Name: Private-1b, AZ: us-east-1b, CIDR: 10.0.4.0/24 
-3.	Edit the public subnet to enable "Auto-assign Public IPv4 address".
-4.	Create Internet Gateway with name "phpapp-IGW" and attach it to "phpapp-VPC".
-5.	Create a NAT Gateway in Public-1a subnet with name: "phpapp-NGW".
-6.	Create 2 Route Tables with given details: 
-a. Name: Public-RT, Routes: (add dest-0.0.0.0/0 & target-"phpapp-IGW"), Subnets: Public-1a & Public-1b
-b. Name: Private-RT, Routes: (add dest-0.0.0.0/0 & target-"phpapp-NGW"), Subnets: Private-1a & Private-1b
-7.	Create 2 Security Groups with given details in "phpapp-VPC": 
-a. Name: phpapp-DB-SG, Inbound rules: [MySQL/Aurora@3306@phpapp-Web-SG] 
-b. Name: phpapp-Web-SG, Inbound rules: [SSH@22@My IP, HTTP@80@Anywhere, MySQL/Aurora@3306@phpapp-DB-SG]
+![AWS 3-Tier Architecture](architecture/architecture-diagram.png)
 
-MySQL Based Amazon RDS Instance setup for Data Tier (Private Subnet) 
-Create a DB-Subnet-Group:
-1.	Create a DB-Subnet-Group “phpapp-DBSubnetGroup” for launching the RDS instance in these subnets
-2.	Add the Private subnet (Private-1a & Private-1b) in the DB-Subnet-Group
+## AWS Services Used
 
-Launch MySQL based RDS Instance in the Private-1a subnet with given details:
-1.	DB Engine: MySQL
-2.	Templates: Free Tier
-3.	Availability and durability: Deployment options: Single DB instance (default selection) (uneditable due to Free Tier template)
-4.	DB instance identifier: phpapp-DBServer
-5.	Under Credetials Settings: Master username: root
-6.	Master Password: give a password
-7.	Confirm master password: same as Master Password
-8.	Instance Configuration: DB instance class: Burstable Classes (includes t classes): db.t3.micro
-9.	Storage: Storage type: gp2, Allocated storage: 20GB, Storage autoscaling: Enable storage autoscaling (checked), Maximum storage threshold: 1000GB
-10.	Connectivity: Compute resource: Don't connect to an EC2 compute resource
-11.	Virtual private cloud (VPC): phpapp-VPC, DB subnet group: phpapp-DBSubnetGroup
-12.	Public access: No, VPC security group (firewall): Choose Existing: phpapp-DB-SG
-13.	Availability Zone: Private-1a
-14.	Database authentication: Password authentication
-15.	Monitoring: Enable Enhanced monitoring: check to enable & choose all default options.
-16.	Additional configuration: For Database options: Initial database name: demo & choose all default options.
-17.	For Backup: Enable automated backups: choose all default options.
-18.	For Encryption: choose all default options.
-19.	For Maintenance: choose all default options.
-20.	For Deletion protection: choose all default options.
+- **Amazon VPC:** Custom network with CIDR `10.0.0.0/16`.
+- **Amazon EC2:** Hosts the PHP application.
+- **Application Load Balancer:** Distributes incoming application traffic.
+- **Auto Scaling Group:** Automatically adjusts EC2 capacity based on CPU utilization.
+- **Amazon RDS for MySQL:** Managed relational database hosted in a private subnet.
+- **Amazon Route 53:** DNS management for the custom domain.
+- **AWS Certificate Manager:** SSL/TLS certificate for HTTPS.
+- **Amazon CloudWatch:** Infrastructure monitoring and CPU metrics.
+- **Amazon SNS:** Auto Scaling notifications.
+- **NAT Gateways:** Allow outbound internet access from private subnets.
+- **Internet Gateway:** Provides internet connectivity to public subnets.
 
-Ubuntu based EC2 instance set up for Web Tier 
-Launch an Ubuntu based EC2 instance with Apache Web Server, PHP and MySQL client as Web Tier:
-1.	Name: employee-Web
-2.	AMI: Ubuntu 22.04 LTS
-3.	Instance type: t2.micro
-4.	Key Pair: Create new and give any name.
-5.	Network Settings: Click Edit button
-6.	VPC: phpapp-VPC, Subnet: Public-1a
-7.	Firewall: Select existing security group: phpapp-Web-SG
-8.	Storage choose defaults
-9.	User data: Type below script:
-"#!/bin/bash 
-sudo su – 
-apt-get update 
-apt-get install apache2 mysql-client -y 
-apt-get install php libapache2-mod-php php-mysql -y 
-service apache2 start"
+## Network Architecture
 
-Connect to EC2 instance and deploy the application:
-1.	Connect to the instance using Git Bash/Putty/any SSH based tool
-2.	Switch to root user: 
-$ sudo su –
+The custom VPC contains six subnets across two Availability Zones:
 
-3.	Move the PHP index file to the begining in the Apache's dir.conf file 
-vi /etc/apache2/mods-enabled/dir.conf
+| Tier | Subnet A | Subnet B |
+|---|---|---|
+| Public | 10.0.1.0/24 | 10.0.2.0/24 |
+| Private Application | 10.0.3.0/24 | 10.0.4.0/24 |
+| Private Database | 10.0.5.0/24 | 10.0.6.0/24 |
 
-4.	Modify the content by moving index.php before index.html like given below:
-<IfModule mod_dir.c>
-    DirectoryIndex index.php index.html index.cgi index.pl index.xhtml index.htm
-</IfModule>
+## Application Flow
 
-5.	Restart Apache Service 
-service apache2 restart 
+1. Users access the application through the custom domain.
+2. Route 53 resolves the domain to the Application Load Balancer.
+3. The load balancer redirects HTTP traffic to HTTPS.
+4. HTTPS traffic is forwarded to PHP application instances in private application subnets.
+5. The application communicates with the private Amazon RDS MySQL database.
+6. Auto Scaling adjusts application capacity based on CPU utilization.
 
-6.	Clone this git repository 
-git clone https://github.com/neovinay/aws-3-tier-php-webapp.git 
+## Security and Availability
 
-7.	Go to the phpapp directory 
-cd phpapp 
+- Application and database resources are placed in private subnets.
+- Security groups restrict traffic between infrastructure tiers.
+- HTTPS is configured using AWS Certificate Manager.
+- Application instances are distributed across two Availability Zones.
+- Auto Scaling maintains application capacity.
+- RDS is configured as a private Single-AZ database.
 
-8.	Copy the phpapp-DBServer endpoint and paste in below command and run it connect to the instance, create a table "employees" and dump sample data in it. 
-mysql –h <phpapp-DBServer-Endpoint> -u root -p < employees.sql 
+## Auto Scaling Configuration
 
-9.	Remove the default index.html page from apache web servers default deployment path 
-rm /var/www/html/index.html 
+- Minimum capacity: 1 instance
+- Desired capacity: 2 instances
+- Maximum capacity: 4 instances
+- Scaling policy: Target tracking
+- CPU utilization target: 50%
 
-10.	Edit the config.php file to add the RDS instance endpoint and master password. 
-11.	Open the config.php file in vi editor and replace the RDS_INSTANCE_ENDPOINT with the endpoint of the above launched MySQL based RDS instance.
-12.	Also replace the RDS_MASTER_PASSWORD with the master password specified while launching the above MySQL based RDS instance. 
-13.	Now copy all the .php file into the apache web servers default deployment path 
-cp *.php /var/www/html 
+## Application
 
-14.	Copy the public ipv4 ip of the instance and paste in the browser to open the application. This will access the application using HTTP protocol. 
+The application is a PHP-based employee management system supporting CRUD operations:
 
-You have now successfully deployed PHP based Web App for CRUD operation on MySQL in AWS 2-tier architecture
+- Create employee records
+- Read employee records
+- Update employee records
+- Delete employee records
 
+The application uses MySQL as its database.
 
+## Key Learning Outcomes
+
+- AWS VPC and subnet design
+- Public and private network architecture
+- Application Load Balancer configuration
+- EC2 Launch Templates and Auto Scaling
+- Amazon RDS MySQL integration
+- Route 53 and HTTPS configuration
+- Security groups and network access control
+- CloudWatch monitoring and SNS notifications
+
+## Repository Structure
+
+```text
+aws-3-tier-php-webapp/
+│
+├── architecture/
+│   └── architecture-diagram.png
+│
+├── architecture.md
+├── config.php
+├── create.php
+├── delete.php
+├── employees.sql
+├── error.php
+├── index.php
+├── read.php
+├── update.php
+└── README.md
+```
+
+## Important Security Note
+
+This repository contains application source code and project documentation. AWS credentials, database passwords, private keys, and other sensitive configuration values should never be committed to GitHub.
+
+## Author
+
+**Vinay Kumar**
+
+GitHub: https://github.com/neovinay
+
+---
+
+*This project was developed as a hands-on AWS and DevOps learning project.*
