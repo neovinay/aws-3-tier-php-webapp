@@ -88,7 +88,7 @@ vi /etc/apache2/mods-enabled/dir.conf
 service apache2 restart 
 
 6.	Clone this git repository 
-git clone https://github.com/devopstraining611-282/phpapp.git 
+git clone https://github.com/neovinay/aws-3-tier-php-webapp.git 
 
 7.	Go to the phpapp directory 
 cd phpapp 
