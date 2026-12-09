@@ -18,6 +18,8 @@ The application manages employee records and uses Amazon RDS MySQL as its databa
 
 
 
+
+
 The infrastructure is divided into three layers:
 
 
@@ -181,4 +183,14 @@ Successfully implemented and tested a secure, scalable AWS infrastructure using 
 
 
 The project demonstrates practical experience with AWS networking, EC2, RDS, load balancing, Auto Scaling, DNS, HTTPS, monitoring and cloud security.
+
+
+
+
+
+\## AWS 3-Tier Architecture Diagram
+
+
+
+!\[AWS 3-Tier Architecture](architecture/architecture-diagram.png)
 
