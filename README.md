@@ -115,3 +115,16 @@ GitHub: https://github.com/neovinay
 ---
 
 *This project was developed as a hands-on AWS and DevOps learning project.*
+
+
+## Deployment Status
+
+**Status: AWS Infrastructure Decommissioned**
+
+This project was successfully deployed and tested on AWS using a three-tier architecture. The live website was accessible through the custom domain:
+
+https://vinaydevops.xyz
+
+After completing the project and capturing screenshots for documentation, the AWS infrastructure is being deleted to avoid ongoing cloud costs.
+
+Therefore, the live website will no longer be accessible. The application source code, architecture documentation, and screenshots are preserved in this GitHub repository for demonstration and learning purposes.
